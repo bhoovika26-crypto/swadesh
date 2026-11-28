@@ -247,7 +247,7 @@ export const AccessRestrictedScreen: React.FC<AccessRestrictedScreenProps> = ({
           alignItems: 'center',
           fontSize: '0.82rem'
         }}>
-          <span style={{ color: '#94a3b8' }}>Hindustan Security Guard</span>
+          <span style={{ color: '#94a3b8' }}>Swadesh Security Guard</span>
           <button
             type="button"
             onClick={onNavigateToAdmin}

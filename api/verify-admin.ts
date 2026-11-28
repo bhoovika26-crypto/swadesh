@@ -21,7 +21,7 @@ export default async function handler(req: any, res: any) {
     const configuredPassword =
       process.env.ADMIN_PASSWORD ||
       process.env.VITE_ADMIN_PASSWORD ||
-      'hindustan@1971';
+      'swadesh@2026';
 
     if (submittedPassword === configuredPassword) {
       return res.status(200).json({ success: true });

@@ -259,7 +259,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
           </div>
 
           <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.25rem' }}>
-            Hindustan Administrator
+            Swadesh Administrator
           </h2>
           <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '0 0 1.5rem' }}>
             Visitor Access Control &amp; Device Approvals
@@ -408,7 +408,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
               <ShieldCheck size={20} color="#22c55e" /> Visitor Access Control
             </h1>
             <p style={{ margin: 0, fontSize: '0.75rem', color: '#94a3b8' }}>
-              Hindustan Saw Mill &bull; Device Authorization Center
+              Swadesh Timber Mart &bull; Device Authorization Center
             </p>
           </div>
         </div>
@@ -541,7 +541,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
             />
             <input
               type="text"
-              placeholder="Label / Note (e.g., Hindustan Sawmill Office Static)"
+              placeholder="Label / Note (e.g., Swadesh Office Static)"
               value={whitelistLabel}
               onChange={(e) => setWhitelistLabel(e.target.value)}
               style={{
@@ -767,10 +767,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                           fontWeight: 700,
                           backgroundColor:
                             visitor.status === 'approved' ? '#dcfce7' :
-                            visitor.status === 'blocked' ? '#fee2e2' : '#fef9c3',
+                              visitor.status === 'blocked' ? '#fee2e2' : '#fef9c3',
                           color:
                             visitor.status === 'approved' ? '#15803d' :
-                            visitor.status === 'blocked' ? '#b91c1c' : '#a16207'
+                              visitor.status === 'blocked' ? '#b91c1c' : '#a16207'
                         }}>
                           {visitor.status === 'approved' && <CheckCircle2 size={12} />}
                           {visitor.status === 'pending' && <Radio size={12} style={{ animation: 'pulse 1.5s infinite' }} />}
