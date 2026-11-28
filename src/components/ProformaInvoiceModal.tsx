@@ -4,7 +4,7 @@ import { Printer, X, RotateCcw, Copy, Sparkles, FileText, Check, FileDown, Save 
 import type { MeasurementSheet, BusinessSettings } from '../types';
 import { numberToIndianCurrencyWords, formatIndianCurrency } from '../utils/indianNumberWords';
 import { exportSheetToPdf, printProformaInvoicePdf } from '../utils/exportPdf';
-import { renderDimensionHtml, renderWithSmallDecimalHtml, renderAdvanceFooterRows, renderWidthSpacerRow } from './PrintableProformaInvoice';
+import { renderDimensionHtml, renderWithSmallDecimalHtml, renderAdvanceFooterRows, renderWidthSpacerRow, getCftIntWidthCh } from './PrintableProformaInvoice';
 import { groupRoundLogsBySpeciesFirst, getRoundLogUnitConfig } from '../utils/roundLogCalculator';
 import { calculateRFT, formatValue, calculateSheetAmount, isCftRftOnlyWood, isTimberRftBilled, isTimberSqftBilled, resolveSheetRateUnit, resolveSheetWidth, getCutLogItemDescription, getCutLogItemSectionHeading, hasWidthGroupTransition } from '../utils/calculator';
 import './ProformaInvoice.css';
@@ -1384,8 +1384,8 @@ export const ProformaInvoiceModal: React.FC<ProformaInvoiceProps> = ({
                 <tr>
                   <th style={{ width: '3.5%' }}>Sl<br />No.</th>
                   <th style={{ width: showSqftCol ? '17.5%' : (showRftCol ? '18.5%' : '21%'), textAlign: 'left', paddingLeft: '8px' }}>Description of Goods</th>
-                  <th style={{ width: (!showSqftCol && !showRftCol) ? '11.5%' : '10%', textAlign: 'right' }}>Quantity (PCS)</th>
-                  <th style={{ width: (showSqftCol && showRftCol) ? '14%' : ((!showSqftCol && !showRftCol) ? '19%' : '16.5%'), textAlign: 'right' }}>Alt. Quantity (CFT)</th>
+                  <th style={{ width: (!showSqftCol && !showRftCol) ? '11.5%' : '10%', textAlign: 'center' }}>Quantity (PCS)</th>
+                  <th style={{ width: (showSqftCol && showRftCol) ? '14%' : ((!showSqftCol && !showRftCol) ? '19%' : '16.5%'), textAlign: 'center' }}>Alt. Quantity (CFT)</th>
                   {showSqftCol && <th style={{ width: showRftCol ? '11%' : '15%', textAlign: 'right' }}>SQFT</th>}
                   {showRftCol && <th style={{ width: showSqftCol ? '10%' : '14%', textAlign: 'right' }}>RFT</th>}
                   <th style={{ width: (!showSqftCol && !showRftCol) ? '10%' : '9%', textAlign: 'right' }}>Rate</th>
@@ -1458,8 +1458,8 @@ export const ProformaInvoiceModal: React.FC<ProformaInvoiceProps> = ({
                               <td className="p-item-desc p-item-desc-indent" style={{ paddingLeft: '14px', fontWeight: 700 }}>
                                 {renderDimensionHtml(dimOnly)}
                               </td>
-                              <td className="text-right p-mono">{item.pieces}</td>
-                              <td className="text-right p-mono">{renderWithSmallDecimalHtml(!isSheet && !isRftBilled && item.cft > 0 ? item.cft.toFixed(4) : '')}</td>
+                              <td className="text-left p-mono p-qty-indent">{item.pieces}</td>
+                              <td className="text-left p-mono p-qty-indent">{renderWithSmallDecimalHtml(!isSheet && !isRftBilled && item.cft > 0 ? item.cft.toFixed(4) : '', '', '', getCftIntWidthCh(invoiceItems))}</td>
                               {showSqftCol && (
                                 <td className="text-right p-mono">{renderWithSmallDecimalHtml(isSqftBilled && (item.sqft || (!isSheet && item.cft * 12)) ? `${(item.sqft || item.cft * 12).toFixed(2)} SQFT` : '')}</td>
                               )}

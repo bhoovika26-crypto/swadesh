@@ -53,12 +53,13 @@ const MainApp: React.FC<{ onNavigateToAdmin?: () => void }> = ({ onNavigateToAdm
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(newSettings));
   };
 
-  // Purge any legacy demo draft from previous sessions on startup
+  // Purge any legacy demo draft from previous sessions on startup and ensure built-in sheets are seeded
   useEffect(() => {
     const draft = dbService.loadDraft();
     if (draft?.items?.some((it) => it.woodType === 'Teak Wood Batten' || it.woodType === 'Pine Plank')) {
       dbService.clearDraft();
     }
+    void dbService.getSheets('demo-user-1', 'admin');
   }, []);
 
   const handleOpenSheet = (sheet: MeasurementSheet) => {

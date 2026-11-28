@@ -86,22 +86,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     setLoading(true);
     const uid = user?.id || 'guest';
     const role = user?.role;
-    let data = await dbService.getSheets(uid, role);
-
-    // Auto-seed Sachith sheet if not yet present in Swadesh
-    if (!data.some((s) => s.referenceNumber === 'REF-457634' || s.id === '387dc597-4b7d-4ee5-9270-07c34b09cc10')) {
-      try {
-        const res = await fetch('/sachith_sheet.json');
-        if (res.ok) {
-          const sachithSheet = await res.json();
-          await dbService.saveSheet(sachithSheet, uid);
-          data = await dbService.getSheets(uid, role);
-        }
-      } catch (e) {
-        console.warn('Auto-seed check failed:', e);
-      }
-    }
-
+    const data = await dbService.getSheets(uid, role);
     setSheets(data);
     setLoading(false);
   };

@@ -33,6 +33,9 @@ export interface ProformaInvoiceExportData {
   destination?: string;
   billOfLadingNo?: string;
   motorVehicleNo?: string;
+  billOfEntryNo?: string;
+  boeDate?: string;
+  containerNo?: string;
   termsOfDelivery?: string;
 
   consigneeName?: string;
@@ -134,7 +137,10 @@ export function createProformaInvoiceDoc(
   const buyerOrderNo = invoiceData?.buyerOrderNo || '';
   const buyerOrderDate = invoiceData?.buyerOrderDate || '';
   const destination = invoiceData?.destination || sheet.destination || sheet.consigneeDistrict?.toUpperCase() || sheet.consigneeState?.toUpperCase() || sheet.customerState?.toUpperCase() || 'BANGLORE';
-  const motorVehicleNo = invoiceData?.motorVehicleNo || '';
+  const motorVehicleNo = invoiceData?.motorVehicleNo ?? sheet.motorVehicleNo ?? '';
+  const billOfEntryNo = invoiceData?.billOfEntryNo ?? sheet.billOfEntryNo ?? '';
+  const boeDate = invoiceData?.boeDate ?? sheet.boeDate ?? '';
+  const containerNo = invoiceData?.containerNo ?? sheet.containerNo ?? '';
   const termsOfDelivery = invoiceData?.termsOfDelivery || 'TRANSPORTATION EXTRA\nAPPLICABLE GST EXTRA';
 
   const consigneeName = invoiceData?.consigneeName ?? sheet.consigneeName ?? sheet.customerName ?? '';
@@ -534,63 +540,103 @@ export function createProformaInvoiceDoc(
   doc.line(105, 51, 200, 51);
 
   // Vertical dividers
-  doc.line(129, 15, 129, 24); // Separator between Invoice No and e-Way Bill No in row 0
-  doc.line(rightDividerX, 15, rightDividerX, 42); // Vertical divider between left/right metadata cells (rows 0 to 2)
+  if (!isMeasurementOnly) {
+    doc.line(129, 15, 129, 24); // Separator between Invoice No and e-Way Bill No in row 0
+  }
+  if (isMeasurementOnly) {
+    doc.line(rightDividerX, 15, rightDividerX, 24);
+    doc.line(rightDividerX, 33, rightDividerX, 51);
+  } else {
+    doc.line(rightDividerX, 15, rightDividerX, 42); // Vertical divider between left/right metadata cells (rows 0 to 2)
+  }
 
-  // Row 0 (15 to 24): Invoice No | e-Way Bill No | Dated
+  // Row 0 (15 to 24): Reference number only | Dated (Measurement Sheet) or Invoice No | e-Way Bill No | Dated (Proforma Invoice)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
   doc.setTextColor(80, 80, 80);
-  doc.text('Invoice No.', 106.5, 18.2);
-  doc.text('e-Way Bill No.', 130.5, 18.2);
+  if (!isMeasurementOnly) {
+    doc.text('Invoice No.', 106.5, 18.2);
+    doc.text('e-Way Bill No.', 130.5, 18.2);
+  }
   doc.text('Dated', 154.0, 18.2);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(isMeasurementOnly ? 9.5 : 8.5);
   doc.setTextColor(0, 0, 0);
-  doc.text(invoiceNo, 106.5, 22.2);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.text(eWayBillNo || '', 130.5, 22.2);
+  doc.text(invoiceNo, 106.5, isMeasurementOnly ? 20.8 : 22.2);
+  if (!isMeasurementOnly) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.text(eWayBillNo || '', 130.5, 22.2);
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
   doc.text(formattedDate, 154.0, 22.2);
 
-  // Row 1 (24 to 33): Mode/Terms of Payment | Destination
+  // Row 1 (24 to 33): Destination only on Measurement Sheet, Mode/Terms of Payment | Destination on Proforma Invoice
+  if (isMeasurementOnly) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(80, 80, 80);
+    doc.text('Destination', 106.5, 27.2);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.0);
+    doc.setTextColor(0, 0, 0);
+    doc.text(destination, 106.5, 31.2);
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(80, 80, 80);
+    doc.text('Mode/Terms of Payment', 106.5, 27.2);
+    doc.text('Destination', 154.0, 27.2);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.0);
+    doc.setTextColor(0, 0, 0);
+    doc.text(paymentTerms, 106.5, 31.2);
+    doc.text(destination, 154.0, 31.2);
+  }
+
+  // Row 2 (33 to 42): Bill of Entry No. | BOE Date (Measurement Sheet) or Buyer's Order No. | Dated (Proforma Invoice)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
   doc.setTextColor(80, 80, 80);
-  doc.text('Mode/Terms of Payment', 106.5, 27.2);
-  doc.text('Destination', 154.0, 27.2);
+  if (isMeasurementOnly) {
+    doc.text('Bill of Entry No.', 106.5, 36.2);
+    doc.text('BOE Date', 154.0, 36.2);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.0);
-  doc.setTextColor(0, 0, 0);
-  doc.text(paymentTerms, 106.5, 31.2);
-  doc.text(destination, 154.0, 31.2);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.8);
+    doc.setTextColor(0, 0, 0);
+    doc.text(billOfEntryNo || '', 106.5, 40.2);
+    doc.text(boeDate || '', 154.0, 40.2);
+  } else {
+    doc.text("Buyer's Order No.", 106.5, 36.2);
+    doc.text('Dated', 154.0, 36.2);
 
-  // Row 2 (33 to 42): Buyer's Order No. | Dated
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
-  doc.setTextColor(80, 80, 80);
-  doc.text("Buyer's Order No.", 106.5, 36.2);
-  doc.text('Dated', 154.0, 36.2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(0, 0, 0);
+    doc.text(buyerOrderNo || '', 106.5, 40.2);
+    doc.text(buyerOrderDate || '', 154.0, 40.2);
+  }
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(0, 0, 0);
-  doc.text(buyerOrderNo || '', 106.5, 40.2);
-  doc.text(buyerOrderDate || '', 154.0, 40.2);
-
-  // Row 3 (42 to 51): Motor Vehicle No.
+  // Row 3 (42 to 51): Motor Vehicle No. | Container Number (Measurement Sheet) or Motor Vehicle No. (Proforma Invoice)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
   doc.setTextColor(80, 80, 80);
   doc.text('Motor Vehicle No.', 106.5, 45.5);
+  if (isMeasurementOnly) {
+    doc.text('Container Number', 154.0, 45.5);
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.0);
   doc.setTextColor(0, 0, 0);
   doc.text(motorVehicleNo || '', 106.5, 49.2);
+  if (isMeasurementOnly) {
+    doc.text(containerNo || '', 154.0, 49.2);
+  }
 
   // Row 4 (51 to 87): Terms of Delivery (BIG SPACIOUS BOX)
   doc.setFont('helvetica', 'normal');
@@ -630,7 +676,7 @@ export function createProformaInvoiceDoc(
             fontSize: 8.8,
             cellPadding: { left: 2.2, top: 0.65, bottom: 0.65 },
             halign: 'left',
-            fillColor: [226, 232, 240],
+            fillColor: [191, 213, 240],
             lineWidth: speciesBorder
           }
         }
@@ -653,7 +699,7 @@ export function createProformaInvoiceDoc(
               fontSize: 7.8,
               cellPadding: { left: 5.0, top: 0.45, bottom: 0.45 },
               halign: 'left',
-              fillColor: [241, 245, 249],
+              fillColor: [219, 232, 248],
               lineWidth: slabBorder
             }
           }
@@ -666,7 +712,7 @@ export function createProformaInvoiceDoc(
           const lStr = `${it.length} ${rowCfg.lengthUnit}`;
           const gStr = it.girthFtInStr || (it.girthInches !== undefined ? `${formatValue(it.girthInches, 1)}"` : `${it.girth}`);
           const activeVol = roundLogOutputUnit === 'CFT' ? (it.cft || it.volume) : (it.cbm || it.volume);
-          const zebraBg = (itemIdx++ % 2 === 0) ? [255, 255, 255] : [248, 249, 250];
+          const zebraBg = (itemIdx++ % 2 === 0) ? [255, 255, 255] : [219, 232, 248];
 
           tableBody.push([
             { content: `${globalSlNo++}`, styles: { lineWidth: itemBorder, halign: 'center', fillColor: zebraBg, cellPadding: { top: 0.45, bottom: 0.45 } } },
@@ -719,7 +765,7 @@ export function createProformaInvoiceDoc(
       // 5. Species Total Row
       if (!isMeasurementOnly || speciesSections.length > 1) {
         const speciesTotalBorder = { top: 0.3, bottom: 0.3, left: 0.2, right: 0.2 };
-        const speciesTotalBg: [number, number, number] = [238, 242, 246];
+        const speciesTotalBg: [number, number, number] = [202, 220, 243];
         tableBody.push([
           {
             content: isMeasurementOnly
@@ -753,7 +799,7 @@ export function createProformaInvoiceDoc(
     // 6. TOTAL WOOD AMOUNT row (omitted in measurement mode so GRAND TOTAL footer prints once)
     if (!isMeasurementOnly && totalPieces > 0) {
       const totalWoodBorder = { top: 0.3, bottom: 0.3, left: 0.2, right: 0.2 };
-      const woodBg: [number, number, number] = [226, 232, 240];
+      const woodBg: [number, number, number] = [191, 213, 240];
       const roundVolText = `${formatValue(roundLogOutputUnit === 'CFT' ? totalCft : totalCbm, 4)} ${roundLogOutputUnit}`;
       tableBody.push([
         {
@@ -908,7 +954,7 @@ export function createProformaInvoiceDoc(
         const isRftBilled = !isSheet && isTimberRftBilled(it as any);
         const isSqftBilled = isSheet ? sheetUnit === 'SQFT' : isTimberSqftBilled(it as any);
         const perText = isSheet ? sheetUnit! : (isRftBilled ? 'RFT' : (isSqftBilled ? 'SQFT' : 'CFT'));
-        const zebraBg = (itemIdx++ % 2 === 0) ? [243, 244, 246] : [255, 255, 255];
+        const zebraBg = (itemIdx++ % 2 === 0) ? [219, 232, 248] : [255, 255, 255];
 
         const itPieces = typeof it.pieces === 'number' ? it.pieces : (parseFloat(String(it.pieces)) || 0);
         const itRate = typeof it.rate === 'number' ? it.rate : 0;
@@ -950,8 +996,8 @@ export function createProformaInvoiceDoc(
         tableBody.push([
           { content: slStr, styles: { lineWidth: itemBorder, halign: 'center', fillColor: zebraBg, cellPadding: { top: 0.35, bottom: 0.35 } } },
           { content: dimOnly, styles: { lineWidth: itemBorder, halign: 'left', fontStyle: 'bold', fillColor: zebraBg, cellPadding: { left: 3.6, top: 0.35, bottom: 0.35 } } },
-          { content: itPieces > 0 ? `${itPieces}` : '', styles: { lineWidth: itemBorder, halign: 'right', ...(isMeasurementOnly ? { fontStyle: 'bold' } : {}), fillColor: zebraBg, cellPadding: { right: 2.2, top: 0.35, bottom: 0.35 } } },
-          { content: cftText, styles: { lineWidth: itemBorder, halign: 'right', ...(isMeasurementOnly ? { fontStyle: 'bold' } : {}), fillColor: zebraBg, cellPadding: { right: 2.2, top: 0.35, bottom: 0.35 } } },
+          { content: itPieces > 0 ? `${itPieces}` : '', styles: { lineWidth: itemBorder, halign: 'left', ...(isMeasurementOnly ? { fontStyle: 'bold' } : {}), fillColor: zebraBg, cellPadding: { left: 2.8, top: 0.35, bottom: 0.35 } } },
+          { content: cftText, styles: { lineWidth: itemBorder, halign: 'left', ...(isMeasurementOnly ? { fontStyle: 'bold' } : {}), fillColor: zebraBg, cellPadding: { left: 2.8, top: 0.35, bottom: 0.35 } } },
           ...(showSqftCol ? [{ content: sqftText, styles: { lineWidth: itemBorder, halign: 'right', fillColor: zebraBg, cellPadding: { right: 2.2, top: 0.35, bottom: 0.35 } } }] : []),
           ...(showRftCol ? [{ content: rftText, styles: { lineWidth: itemBorder, halign: 'right', fillColor: zebraBg, cellPadding: { right: 2.2, top: 0.35, bottom: 0.35 } } }] : []),
           ...(!isMeasurementOnly
@@ -972,14 +1018,14 @@ export function createProformaInvoiceDoc(
           const shouldEmitWidthSubtotal = isWidthTransition || (!nextIt && hadWidthTransitionInGroup && !isSheet);
           if (shouldEmitWidthSubtotal) {
             const widthBorder = { top: 0.2, bottom: 0.2, left: 0.2, right: 0.2 };
-            const widthBg: [number, number, number] = [238, 242, 246];
+            const widthBg: [number, number, number] = [202, 220, 243];
             const currWidthVal = getInvoiceItemWidth(it as any);
-            const widthLabel = currWidthVal > 0 ? `Sub Total (${currWidthVal}")` : 'Sub Total';
+            const widthLabel = currWidthVal > 0 ? `${currWidthVal}" Sub Total` : 'Sub Total';
             tableBody.push([
               { content: '', styles: { halign: 'center', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { top: 0.45, bottom: 0.45 } } },
-              { content: widthLabel, styles: { fontStyle: 'bold', halign: 'left', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { left: 2.2, top: 0.45, bottom: 0.45 } } },
-              { content: `${widthPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { right: 2.2, top: 0.45, bottom: 0.45 } } },
-              { content: widthCft > 0 ? `${widthCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { right: 2.2, top: 0.45, bottom: 0.45 } } },
+              { content: widthLabel, styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { left: 1.0, right: 2.2, top: 0.45, bottom: 0.45 } } },
+              { content: `${widthPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { left: 1.0, right: 2.2, top: 0.45, bottom: 0.45 } } },
+              { content: widthCft > 0 ? `${widthCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { left: 1.0, right: 2.2, top: 0.45, bottom: 0.45 } } },
               ...(showSqftCol ? [{ content: widthSqftBilled > 0 ? `${widthSqftBilled.toFixed(2)} SQFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { right: 2.2, top: 0.45, bottom: 0.45 } } }] : []),
               ...(showRftCol ? [{ content: widthRftBilled > 0 ? `${widthRftBilled.toFixed(2)} RFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: widthBg, lineWidth: widthBorder, cellPadding: { right: 2.2, top: 0.45, bottom: 0.45 } } }] : [])
             ]);
@@ -1009,13 +1055,13 @@ export function createProformaInvoiceDoc(
         const subtotalBorder = { top: 0.2, bottom: 0.2, left: 0.2, right: 0.2 };
         const subtotalTextColor: [number, number, number] = [0, 0, 0];
         const subtotalLineColor: [number, number, number] = [0, 0, 0];
-        const subtotalBg: [number, number, number] = [243, 244, 246];
+        const subtotalBg: [number, number, number] = [202, 220, 243];
 
         tableBody.push([
           { content: '', styles: { halign: 'center', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { top: 0.55, bottom: 0.55 } } },
           { content: (isMeasurementOnly && woodGroups.length > 1) ? `Total (${group.wood.toUpperCase()})` : 'Total', styles: { fontStyle: 'bold', halign: 'left', cellPadding: { left: 2.2, top: 0.55, bottom: 0.55 }, fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, textColor: subtotalTextColor } },
-          { content: `${groupPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } },
-          { content: groupCft > 0 ? `${groupCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } },
+          { content: `${groupPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { left: 1.0, right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } },
+          { content: groupCft > 0 ? `${groupCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { left: 1.0, right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } },
           ...(showSqftCol ? [{ content: groupSqftBilled > 0 ? `${groupSqftBilled.toFixed(2)} SQFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } }] : []),
           ...(showRftCol ? [{ content: groupRftBilled > 0 ? `${groupRftBilled.toFixed(2)} RFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: subtotalBg, lineWidth: subtotalBorder, lineColor: subtotalLineColor, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 }, textColor: subtotalTextColor } }] : []),
           ...(!isMeasurementOnly
@@ -1031,16 +1077,17 @@ export function createProformaInvoiceDoc(
 
     if (!isMeasurementOnly && totalPieces > 0) {
       const totalWoodBorder = { top: 0.2, bottom: 0.2, left: 0.2, right: 0.2 };
+      const totalMatBg: [number, number, number] = [191, 213, 240];
       tableBody.push([
-        { content: '', styles: { halign: 'center', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
-        { content: 'TOTAL MATERIALS', styles: { fontStyle: 'bold', halign: 'left', cellPadding: { left: 2.2, top: 0.55, bottom: 0.55 }, fillColor: [238, 240, 243], lineWidth: totalWoodBorder } },
-        { content: `${totalPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } },
-        { content: totalCft > 0 ? `${totalCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } },
-        ...(showSqftCol ? [{ content: totalSqftBilled > 0 ? `${totalSqftBilled.toFixed(2)} SQFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }] : []),
-        ...(showRftCol ? [{ content: totalRftBilled > 0 ? `${totalRftBilled.toFixed(2)} RFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }] : []),
-        { content: '', styles: { halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
-        { content: '', styles: { halign: 'center', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
-        { content: `Rs. ${formatIndianCurrency(totalAmount)}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 240, 243], lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }
+        { content: '', styles: { halign: 'center', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
+        { content: 'TOTAL MATERIALS', styles: { fontStyle: 'bold', halign: 'left', cellPadding: { left: 2.2, top: 0.55, bottom: 0.55 }, fillColor: totalMatBg, lineWidth: totalWoodBorder } },
+        { content: `${totalPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { left: 1.0, right: 2.2, top: 0.55, bottom: 0.55 } } },
+        { content: totalCft > 0 ? `${totalCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { left: 1.0, right: 2.2, top: 0.55, bottom: 0.55 } } },
+        ...(showSqftCol ? [{ content: totalSqftBilled > 0 ? `${totalSqftBilled.toFixed(2)} SQFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }] : []),
+        ...(showRftCol ? [{ content: totalRftBilled > 0 ? `${totalRftBilled.toFixed(2)} RFT` : '', styles: { fontStyle: 'bold', halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }] : []),
+        { content: '', styles: { halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
+        { content: '', styles: { halign: 'center', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { top: 0.55, bottom: 0.55 } } },
+        { content: `Rs. ${formatIndianCurrency(totalAmount)}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: totalMatBg, lineWidth: totalWoodBorder, cellPadding: { right: 2.2, top: 0.55, bottom: 0.55 } } }
       ]);
     }
   }
@@ -1053,7 +1100,7 @@ export function createProformaInvoiceDoc(
   const chargeRow = (name: string, amountStr: string, isDiscount: boolean = false) => {
     const topWidth = isFirstChargeRow ? 0.2 : 0;
     isFirstChargeRow = false;
-    const bg = (chargeRowIdx++ % 2 === 0) ? [243, 244, 246] : [255, 255, 255];
+    const bg = (chargeRowIdx++ % 2 === 0) ? [219, 232, 248] : [255, 255, 255];
     return [
       { content: '', styles: { lineWidth: { top: topWidth, bottom: 0, left: 0.2, right: 0.2 }, fillColor: bg, cellPadding: { top: 0.55, bottom: 0.55 } } },
       {
@@ -1147,6 +1194,7 @@ export function createProformaInvoiceDoc(
   function splitDecimalNumber(s: string) {
     if (!s || typeof s !== 'string') return null;
     const trimmed = s.trim();
+    if (trimmed.includes('Sub Total')) return null;
     // Only numbers like 10.6337, 2,020.01, - 500.00, Rs. 1,234.56, - Rs. 1,000.00, 10.6337 CFT
     const match = trimmed.match(/^((?:-\s*)?(?:Rs\.?\s*|\+)?[\d,]+)\.(\d+)(.*)$/);
     if (!match) return null;
@@ -1294,8 +1342,8 @@ export function createProformaInvoiceDoc(
     [
       '',
       { content: 'Total', styles: { fontStyle: 'bold', halign: 'left', cellPadding: { left: 2.2 } } },
-      { content: `${totalPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', cellPadding: { right: 2.2 } } },
-      { content: totalCft > 0 ? `${totalCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', cellPadding: { right: 2.2 } } },
+      { content: `${totalPieces} PCS`, styles: { fontStyle: 'bold', halign: 'right', cellPadding: { left: 1.0, right: 2.2 } } },
+      { content: totalCft > 0 ? `${totalCft.toFixed(4)} CFT` : '', styles: { fontStyle: 'bold', halign: 'right', cellPadding: { left: 1.0, right: 2.2 } } },
       ...(showSqftCol ? [{ content: totalSqftBilled > 0 ? `${totalSqftBilled.toFixed(2)} SQFT` : '', styles: { fontStyle: 'bold', halign: 'right', cellPadding: { right: 2.2 } } }] : []),
       ...(showRftCol ? [{ content: totalRftBilled > 0 ? `${totalRftBilled.toFixed(2)} RFT` : '', styles: { fontStyle: 'bold', halign: 'right', cellPadding: { right: 2.2 } } }] : []),
       ...(!isMeasurementOnly
@@ -1313,7 +1361,7 @@ export function createProformaInvoiceDoc(
           '',
           { content: 'Total CBM', styles: { fontStyle: 'bold', halign: 'left', cellPadding: { left: 2.2 } } },
           { content: '', styles: { fontStyle: 'bold' } },
-          { content: `${effectiveTotalCbm.toFixed(4)} CBM`, styles: { fontStyle: 'bold', halign: 'right', cellPadding: { right: 2.2 } } },
+          { content: `${effectiveTotalCbm.toFixed(4)} CBM`, styles: { fontStyle: 'bold', halign: 'right', cellPadding: { left: 1.0, right: 2.2 } } },
           ...(showSqftCol ? [''] : []),
           ...(showRftCol ? [''] : [])
         ]]
@@ -1334,8 +1382,8 @@ export function createProformaInvoiceDoc(
       ? {
           0: { halign: 'center', cellWidth: 10 },
           1: { halign: 'left', cellWidth: 60, fontStyle: 'bold' },
-          2: { halign: 'right', cellWidth: 30 },
-          3: { halign: 'right', cellWidth: 34 },
+          2: { halign: 'left', cellWidth: 30, cellPadding: { left: 2.8 } },
+          3: { halign: 'left', cellWidth: 34, cellPadding: { left: 2.8 } },
           4: { halign: 'right', cellWidth: 28 },
           5: { halign: 'right', cellWidth: 28 }
         }
@@ -1343,22 +1391,22 @@ export function createProformaInvoiceDoc(
         ? {
             0: { halign: 'center', cellWidth: 12 },
             1: { halign: 'left', cellWidth: 68, fontStyle: 'bold' },
-            2: { halign: 'right', cellWidth: 35 },
-            3: { halign: 'right', cellWidth: 40 },
+            2: { halign: 'left', cellWidth: 35, cellPadding: { left: 2.8 } },
+            3: { halign: 'left', cellWidth: 40, cellPadding: { left: 2.8 } },
             4: { halign: 'right', cellWidth: 35 }
           }
         : {
             0: { halign: 'center', cellWidth: 12 },
             1: { halign: 'left', cellWidth: 78, fontStyle: 'bold' },
-            2: { halign: 'right', cellWidth: 45 },
-            3: { halign: 'right', cellWidth: 55 }
+            2: { halign: 'left', cellWidth: 45, cellPadding: { left: 2.8 } },
+            3: { halign: 'left', cellWidth: 55, cellPadding: { left: 2.8 } }
           }
     : (showSqftCol && showRftCol)
     ? {
         0: { halign: 'center', cellWidth: 7 },
         1: { halign: 'left', cellWidth: 31, fontStyle: 'bold' },
-        2: { halign: 'right', cellWidth: 20 },
-        3: { halign: 'right', cellWidth: 25 },
+        2: { halign: 'left', cellWidth: 20, cellPadding: { left: 2.8 } },
+        3: { halign: 'left', cellWidth: 25, cellPadding: { left: 2.8 } },
         4: { halign: 'right', cellWidth: 22 },
         5: { halign: 'right', cellWidth: 19 },
         6: { halign: 'right', cellWidth: 15 },
@@ -1369,8 +1417,8 @@ export function createProformaInvoiceDoc(
       ? {
           0: { halign: 'center', cellWidth: 7 },
           1: { halign: 'left', cellWidth: 31, fontStyle: 'bold' },
-          2: { halign: 'right', cellWidth: 20 },
-          3: { halign: 'right', cellWidth: 30 },
+          2: { halign: 'left', cellWidth: 20, cellPadding: { left: 2.8 } },
+          3: { halign: 'left', cellWidth: 30, cellPadding: { left: 2.8 } },
           4: { halign: 'right', cellWidth: 29 },
           5: { halign: 'right', cellWidth: 15 },
           6: { halign: 'center', cellWidth: 9, cellPadding: { left: 0.5, right: 0.5 } },
@@ -1379,14 +1427,30 @@ export function createProformaInvoiceDoc(
       : {
           0: { halign: 'center', cellWidth: 7 },
           1: { halign: 'left', cellWidth: 36, fontStyle: 'bold' },
-          2: { halign: 'right', cellWidth: 22 },
-          3: { halign: 'right', cellWidth: 36 },
+          2: { halign: 'left', cellWidth: 22, cellPadding: { left: 2.8 } },
+          3: { halign: 'left', cellWidth: 36, cellPadding: { left: 2.8 } },
           4: { halign: 'right', cellWidth: 18 },
           5: { halign: 'center', cellWidth: 10, cellPadding: { left: 0.5, right: 0.5 } },
           6: { halign: 'left', cellWidth: 61, fontStyle: 'bold', cellPadding: { left: 2.2 } }
         };
 
   const lastColIndex = isRoundLog ? 4 : (totalCutCols - 1);
+
+  let maxItemCftIntDotW = 0;
+  if (!isRoundLog) {
+    doc.setFont('helvetica', isMeasurementOnly ? 'bold' : 'normal');
+    doc.setFontSize(9.0);
+    maxItemCftIntDotW = doc.getTextWidth('00.');
+    for (const row of tableBody) {
+      if (!Array.isArray(row) || row.length <= 3) continue;
+      const cftCell = row[3] as any;
+      if (!cftCell || typeof cftCell !== 'object' || cftCell.styles?.halign !== 'left') continue;
+      const dec = splitDecimalNumber(String(cftCell.content || ''));
+      if (dec && !dec.suffix) {
+        maxItemCftIntDotW = Math.max(maxItemCftIntDotW, doc.getTextWidth(dec.intStr));
+      }
+    }
+  }
 
   autoTable(doc, {
     startY: tableStartY,
@@ -1473,7 +1537,7 @@ export function createProformaInvoiceDoc(
 
         const isSectionBanner = (rawRow[0] as any)?.colSpan >= (isRoundLog ? 5 : (totalCutCols - 1)) || (rawRow[1] as any)?.colSpan >= (isRoundLog ? 5 : (totalCutCols - 1));
         const isWidthSpacer = Boolean((rawRow[0] as any)?.isWidthSpacer);
-        const isSubtotalRow = (typeof c0 === 'string' && (c0.startsWith('Sub Total') || c0.startsWith('Total ') || c0.startsWith('Total -') || c0 === 'TOTAL MATERIALS' || (c0.includes('logs') && (c0.includes('@') || c0.includes(':'))))) || c1 === 'Total' || c1 === 'TOTAL MATERIALS' || (typeof c1 === 'string' && c1.startsWith('Sub Total'));
+        const isSubtotalRow = (typeof c0 === 'string' && (c0.startsWith('Sub Total') || c0.startsWith('Total ') || c0.startsWith('Total -') || c0 === 'TOTAL MATERIALS' || (c0.includes('logs') && (c0.includes('@') || c0.includes(':'))))) || c1 === 'Total' || c1 === 'TOTAL MATERIALS' || (typeof c1 === 'string' && (c1.startsWith('Sub Total') || c1.endsWith('Sub Total')));
         const isFootRow = data.section === 'foot';
         const isChargeRow = !isMeasurementOnly && (rawRow[1] as any)?.colSpan === chargeColSpan;
         const isEmptyPaddingRow = c0 === '' && c1 === '' && !isSectionBanner && !isSubtotalRow && !isWidthSpacer;
@@ -1505,11 +1569,11 @@ export function createProformaInvoiceDoc(
         }
 
         if (dimParts) {
-          // 5-track tabular layout matching HTML grid (3.4em, 1.2em, 2.8em, 1.2em, 2.8em) with clean indent past species header (x + 2.2)
+          // 5-track tabular layout matching HTML grid (4.2em, 1.1em, 2.3em, 1.1em, 2.7em) with breathing room after 4-char length and clean indent past species header
           const startX = x + 3.6;
           if (dimParts.length === 5) {
             const emMm = Math.min(2.26, Math.max(1.8, (w - 4.8) / 11.4));
-            const trackWidths = [3.4 * emMm, 1.2 * emMm, 2.8 * emMm, 1.2 * emMm, 2.8 * emMm];
+            const trackWidths = [4.2 * emMm, 1.1 * emMm, 2.3 * emMm, 1.1 * emMm, 2.7 * emMm];
             let trackX = startX;
             for (let i = 0; i < 5; i++) {
               const part = dimParts[i];
@@ -1549,9 +1613,11 @@ export function createProformaInvoiceDoc(
             }
           }
         } else if (decParts) {
-          const isItemAmount = !isMeasurementOnly && data.section === 'body' && data.column.index === lastColIndex && data.cell.styles.halign === 'left';
+          const isLeftAligned = data.cell.styles.halign === 'left';
+          const isLeftAmount = !isMeasurementOnly && data.section === 'body' && data.column.index === lastColIndex && isLeftAligned;
+          const isItemCftCell = !isRoundLog && data.section === 'body' && data.column.index === 3 && isLeftAligned && !decParts.suffix;
           const padRight = 2.2;
-          const padLeft = 2.2;
+          const padLeft = isLeftAmount ? 2.2 : (isLeftAligned ? 2.8 : 2.2);
           const isBold = isFootTotal || data.cell.styles.fontStyle === 'bold';
           const baseFontSize = isFootTotal ? 12.5 : 9.0;
           const decFontSize = isFootTotal ? 9.5 : 7.0;
@@ -1593,8 +1659,11 @@ export function createProformaInvoiceDoc(
             totalW = wInt + wDec + wSuffix;
           }
 
-          // Strict column confinement: curX will never drop below x + padLeft and will never overflow right boundary
-          let curX = isItemAmount ? (x + padLeft) : Math.max(x + padLeft, x + w - padRight - totalW);
+          const scaledAnchorIntDotW = maxItemCftIntDotW * (currentBaseFontSize / baseFontSize);
+          // Strict column confinement: curX anchors item CFT decimals on their decimal point, respects left-alignment indentation, or stays flush right
+          let curX = isItemCftCell
+            ? Math.min(Math.max(x + padLeft, x + padLeft + scaledAnchorIntDotW - wInt), Math.max(x + padLeft, x + w - padRight - totalW))
+            : (isLeftAligned ? (x + padLeft) : Math.max(x + padLeft, x + w - padRight - totalW));
 
           doc.setFont('helvetica', isBold ? 'bold' : 'normal');
           doc.setFontSize(currentBaseFontSize);
@@ -1621,38 +1690,38 @@ export function createProformaInvoiceDoc(
 
   if (isMeasurementOnly) {
     let bottomY = finalY;
-    if (bottomY > 260) {
+    if (bottomY > 244) {
       doc.addPage();
       bottomY = 15;
     }
 
-    const boxHeight = 16;
+    const boxHeight = 32;
     doc.rect(10, bottomY, 190, boxHeight);
     doc.line(105, bottomY, 105, bottomY + boxHeight);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.6);
     doc.setTextColor(0, 0, 0);
-    doc.text('Measurement Verification', 12.0, bottomY + 4.8);
+    doc.text('Measurement Verification', 12.0, bottomY + 5.2);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.0);
     doc.setTextColor(80, 80, 80);
-    doc.text('Checked By', 12.0, bottomY + 13.0);
+    doc.text('Checked By', 12.0, bottomY + 28.5);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.4);
     doc.setTextColor(0, 0, 0);
-    doc.text('for SWADESH TIMBER MART', 198.0, bottomY + 4.8, { align: 'right' });
+    doc.text('for SWADESH TIMBER MART', 198.0, bottomY + 5.2, { align: 'right' });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.text('Authorised Signatory', 198.0, bottomY + 13.0, { align: 'right' });
+    doc.setFontSize(7.6);
+    doc.text('Authorised Signatory', 198.0, bottomY + 28.5, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.0);
     doc.setTextColor(60, 60, 60);
-    doc.text('Measurement Sheet • Swadesh Timber Mart', 105, bottomY + boxHeight + 4.0, { align: 'center' });
+    doc.text('Measurement Sheet • Swadesh Timber Mart', 105, bottomY + boxHeight + 4.2, { align: 'center' });
 
     return doc;
   }

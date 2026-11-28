@@ -244,6 +244,9 @@ export function sanitizeAndComputeSheet(
     consigneeState: sheet.consigneeState?.trim() || '',
     consigneeStateCode: sheet.consigneeStateCode?.trim() || '',
     motorVehicleNo: sheet.motorVehicleNo?.trim() || '',
+    billOfEntryNo: sheet.billOfEntryNo?.trim() || '',
+    boeDate: sheet.boeDate?.trim() || '',
+    containerNo: sheet.containerNo?.trim() || '',
     termsOfDelivery: sheet.termsOfDelivery?.trim() || '',
     paymentTerms: sheet.paymentTerms?.trim() || '',
     buyerOrderNo: sheet.buyerOrderNo?.trim() || '',
@@ -454,6 +457,54 @@ const localDb = {
   }
 };
 
+const SEEDED_SHEETS_KEY = 'timberpro_seeded_sheet_ids';
+const BUILTIN_SHEET_SEEDS = [
+  { id: '387dc597-4b7d-4ee5-9270-07c34b09cc10', url: '/sachith_sheet.json' },
+  { id: 'b4d2e8a0-7f1c-4a3b-9e5d-202611280001', url: '/part_a_sheet.json' }
+];
+let activeSeedPromise: Promise<void> | null = null;
+
+async function ensureBuiltInSheetsSeeded(userId: string): Promise<void> {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  if (activeSeedPromise) return activeSeedPromise;
+
+  activeSeedPromise = (async () => {
+    try {
+      const seededRaw = localStorage.getItem(SEEDED_SHEETS_KEY);
+      const seededSet = new Set<string>(seededRaw ? JSON.parse(seededRaw) : []);
+      const existingIds = new Set(localDb.getAllRawSheets().map((s) => s.id));
+
+      let changed = false;
+      for (const seed of BUILTIN_SHEET_SEEDS) {
+        if (seededSet.has(seed.id)) continue;
+        if (!existingIds.has(seed.id)) {
+          try {
+            const res = await fetch(seed.url);
+            if (res.ok) {
+              const data = await res.json();
+              await dbService.saveSheet(data, userId);
+            }
+          } catch (e) {
+            console.warn(`Seed failed for ${seed.url}:`, e);
+          }
+        }
+        seededSet.add(seed.id);
+        changed = true;
+      }
+
+      if (changed) {
+        localStorage.setItem(SEEDED_SHEETS_KEY, JSON.stringify(Array.from(seededSet)));
+      }
+    } catch (e) {
+      console.warn('Built-in sheet seeding skipped:', e);
+    } finally {
+      activeSeedPromise = null;
+    }
+  })();
+
+  return activeSeedPromise;
+}
+
 /**
  * Unified Database Service API
  */
@@ -462,6 +513,7 @@ export const dbService = {
    * Fetches all measurement sheets for current user
    */
   async getSheets(userId: string, role?: string): Promise<MeasurementSheet[]> {
+    await ensureBuiltInSheetsSeeded(userId);
     const { isConfigured } = getSupabaseCredentials();
     const supabase = getSupabase();
 
@@ -490,6 +542,10 @@ export const dbService = {
         .map((row) => {
           let isConfirmed = Boolean(row.is_confirmed);
           let proformaExportData: Record<string, any> | undefined;
+          let motorVehicleNo = '';
+          let billOfEntryNo = '';
+          let boeDate = '';
+          let containerNo = '';
           let finalGrandTotal: number | undefined;
           let cleanNotes = row.notes || '';
           if (cleanNotes.startsWith('__TIMBER_META__')) {
@@ -499,6 +555,10 @@ export const dbService = {
               if (meta.proformaExportData && typeof meta.proformaExportData === 'object') {
                 proformaExportData = meta.proformaExportData;
               }
+              motorVehicleNo = meta.motorVehicleNo || proformaExportData?.motorVehicleNo || '';
+              billOfEntryNo = meta.billOfEntryNo || proformaExportData?.billOfEntryNo || '';
+              boeDate = meta.boeDate || proformaExportData?.boeDate || '';
+              containerNo = meta.containerNo || proformaExportData?.containerNo || '';
               finalGrandTotal = computeSheetSummaryGrandTotal(meta);
               cleanNotes = meta.rawNotes || '';
             } catch {}
@@ -514,6 +574,10 @@ export const dbService = {
             notes: cleanNotes,
             items: [],
             isConfirmed,
+            motorVehicleNo,
+            billOfEntryNo,
+            boeDate,
+            containerNo,
             finalGrandTotal,
             proformaExportData,
             totalEntries: row.total_entries || 0,
@@ -663,6 +727,9 @@ export const dbService = {
         consigneeState: parsedMeta ? (parsedMeta.consigneeState || '') : (localSheet?.consigneeState || ''),
         consigneeStateCode: parsedMeta ? (parsedMeta.consigneeStateCode || '') : (localSheet?.consigneeStateCode || ''),
         motorVehicleNo: parsedMeta ? (parsedMeta.motorVehicleNo || '') : (localSheet?.motorVehicleNo || ''),
+        billOfEntryNo: parsedMeta ? (parsedMeta.billOfEntryNo || '') : (localSheet?.billOfEntryNo || ''),
+        boeDate: parsedMeta ? (parsedMeta.boeDate || '') : (localSheet?.boeDate || ''),
+        containerNo: parsedMeta ? (parsedMeta.containerNo || '') : (localSheet?.containerNo || ''),
         termsOfDelivery: parsedMeta ? (parsedMeta.termsOfDelivery || '') : (localSheet?.termsOfDelivery || ''),
         paymentTerms: parsedMeta ? (parsedMeta.paymentTerms || '') : (localSheet?.paymentTerms || ''),
         buyerOrderNo: parsedMeta ? (parsedMeta.buyerOrderNo || '') : (localSheet?.buyerOrderNo || ''),
@@ -758,6 +825,9 @@ export const dbService = {
           consigneeState: sanitized.consigneeState,
           consigneeStateCode: sanitized.consigneeStateCode,
           motorVehicleNo: sanitized.motorVehicleNo,
+          billOfEntryNo: sanitized.billOfEntryNo,
+          boeDate: sanitized.boeDate,
+          containerNo: sanitized.containerNo,
           termsOfDelivery: sanitized.termsOfDelivery,
           paymentTerms: sanitized.paymentTerms,
           buyerOrderNo: sanitized.buyerOrderNo,

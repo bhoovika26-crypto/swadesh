@@ -41,7 +41,7 @@ export const renderDimensionHtml = (dim: string) => {
         className="p-dim-grid"
         style={{
           display: 'inline-grid',
-          gridTemplateColumns: '3.4em 1.2em 2.8em 1.2em 2.8em',
+          gridTemplateColumns: '4.2em 1.1em 2.3em 1.1em 2.7em',
           alignItems: 'center',
           fontVariantNumeric: 'tabular-nums'
         }}
@@ -77,7 +77,10 @@ export const renderDimensionHtml = (dim: string) => {
   );
 };
 
-export const renderWithSmallDecimalHtml = (val: string | number | undefined | null, prefix: string = '', suffix: string = '') => {
+export const getCftIntWidthCh = (items: Array<{ cft?: number }>) =>
+  Math.max(3, ...items.map((it) => (typeof it.cft === 'number' && it.cft > 0 ? `${Math.floor(it.cft)}.`.length : 0)));
+
+export const renderWithSmallDecimalHtml = (val: string | number | undefined | null, prefix: string = '', suffix: string = '', intWidthCh?: number) => {
   if (val === undefined || val === null) return null;
   const str = typeof val === 'number' ? val.toString() : val;
   if (!str || str === '-') return null;
@@ -116,7 +119,7 @@ export const renderWithSmallDecimalHtml = (val: string | number | undefined | nu
   return (
     <span style={scaleStyle}>
       {prefix}
-      <span>{intStr}</span>
+      <span style={intWidthCh ? { display: 'inline-block', minWidth: `${intWidthCh}ch`, textAlign: 'right' } : undefined}>{intStr}</span>
       <span className="p-dec-small">{decStr}</span>
       {postStr}
       {suffix}
@@ -885,8 +888,8 @@ export const PrintableProformaInvoice: React.FC<PrintableProformaInvoiceProps> =
                 <tr>
                   <th style={{ width: '3.5%' }}>Sl<br />No.</th>
                   <th style={{ width: showSqftCol ? '17.5%' : (showRftCol ? '18.5%' : '21%'), textAlign: 'left', paddingLeft: '8px' }}>Description of Goods</th>
-                  <th style={{ width: (!showSqftCol && !showRftCol) ? '11.5%' : '10%', textAlign: 'right' }}>Quantity (PCS)</th>
-                  <th style={{ width: (showSqftCol && showRftCol) ? '14%' : ((!showSqftCol && !showRftCol) ? '19%' : '16.5%'), textAlign: 'right' }}>Alt. Quantity (CFT)</th>
+                  <th style={{ width: (!showSqftCol && !showRftCol) ? '11.5%' : '10%', textAlign: 'center' }}>Quantity (PCS)</th>
+                  <th style={{ width: (showSqftCol && showRftCol) ? '14%' : ((!showSqftCol && !showRftCol) ? '19%' : '16.5%'), textAlign: 'center' }}>Alt. Quantity (CFT)</th>
                   {showSqftCol && <th style={{ width: showRftCol ? '11%' : '15%', textAlign: 'right' }}>SQFT</th>}
                   {showRftCol && <th style={{ width: showSqftCol ? '10%' : '14%', textAlign: 'right' }}>RFT</th>}
                   <th style={{ width: (!showSqftCol && !showRftCol) ? '10%' : '9%', textAlign: 'right' }}>Rate</th>
@@ -996,8 +999,8 @@ export const PrintableProformaInvoice: React.FC<PrintableProformaInvoiceProps> =
                               <td className="p-item-desc p-item-desc-indent" style={{ paddingLeft: '14px', fontWeight: 700 }}>
                                 {renderDimensionHtml(descStr)}
                               </td>
-                              <td className="text-right p-mono">{itPieces > 0 ? itPieces : ''}</td>
-                              <td className="text-right p-mono">{renderWithSmallDecimalHtml(!isSheet && !isRftBilled && it.cft > 0 ? it.cft.toFixed(4) : '')}</td>
+                              <td className="text-left p-mono p-qty-indent">{itPieces > 0 ? itPieces : ''}</td>
+                              <td className="text-left p-mono p-qty-indent">{renderWithSmallDecimalHtml(!isSheet && !isRftBilled && it.cft > 0 ? it.cft.toFixed(4) : '', '', '', getCftIntWidthCh(validItems))}</td>
                               {showSqftCol && (
                                 <td className="text-right p-mono">{renderWithSmallDecimalHtml(isSqftBilled && (isSheet ? sheetSqft > 0 : it.sqft > 0) ? `${(isSheet ? sheetSqft : it.sqft).toFixed(2)} SQFT` : '')}</td>
                               )}
