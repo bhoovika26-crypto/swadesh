@@ -107,12 +107,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flex: 1, minWidth: '240px' }}>
           <img
-            src="/logo-icon-transparent.png"
-            alt="Swadesh Timber Mart Logo"
+            src="/logo-icon-transparent.png?v=swadesh"
+            alt="Swadesh Group Logo"
             className="welcome-banner-logo"
             style={{
-              width: '64px',
-              height: '64px',
+              width: '76px',
+              height: '76px',
               objectFit: 'contain',
               flexShrink: 0,
               filter: 'drop-shadow(0 4px 12px rgba(38, 29, 21, 0.2))'

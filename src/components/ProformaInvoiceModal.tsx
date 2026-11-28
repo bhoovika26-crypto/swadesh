@@ -892,10 +892,10 @@ export const ProformaInvoiceModal: React.FC<ProformaInvoiceProps> = ({
               <div className="p-seller-box">
                 <div className="p-seller-logo">
                   <img
-                    src="/logo-icon-transparent.png"
-                    alt="Logo"
+                    src="/logo-icon-transparent.png?v=swadesh"
+                    alt="Swadesh Group Logo"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = '/logo-icon.png';
+                      (e.currentTarget as HTMLImageElement).src = '/logo-icon.png?v=swadesh';
                     }}
                   />
                 </div>

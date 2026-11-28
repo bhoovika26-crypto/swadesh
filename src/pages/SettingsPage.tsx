@@ -156,11 +156,11 @@ CREATE POLICY "Allow all on measurement_items" ON public.measurement_items FOR A
           }}
         >
           <img
-            src="/logo.png"
-            alt="Hindustan Saw Mill & Wood Industries Logo"
+            src="/logo.png?v=swadesh"
+            alt="Swadesh Group Logo"
             style={{
-              height: '56px',
-              maxWidth: '260px',
+              height: '76px',
+              maxWidth: '180px',
               objectFit: 'contain',
               backgroundColor: '#f7f4ea',
               borderRadius: '6px',

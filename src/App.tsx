@@ -131,7 +131,7 @@ const MainApp: React.FC<{ onNavigateToAdmin?: () => void }> = ({ onNavigateToAdm
       <footer className="app-footer no-print">
         <div className="app-footer-inner">
           <div className="app-footer-brand">
-            <img src="/logo-icon-transparent.png" alt="Logo" className="app-footer-logo" />
+            <img src="/logo-icon-transparent.png?v=swadesh" alt="Swadesh Group Logo" className="app-footer-logo" />
             <span>Swadesh Timber Mart &bull; Mangalore</span>
             {onNavigateToAdmin && (
               <a

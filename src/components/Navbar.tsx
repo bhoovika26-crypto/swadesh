@@ -59,17 +59,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onNavig
           {/* Logo & Brand (Desktop) / Logo & Mobile Navigation Buttons (Mobile) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
             <img
-              src="/logo-icon-transparent.png"
-              alt="Swadesh Timber Mart Logo"
+              src="/logo-icon-transparent.png?v=swadesh"
+              alt="Swadesh Group Logo"
               onClick={() => onNavigate('dashboard')}
               style={{
                 width: 'auto',
-                maxWidth: '56px',
-                height: '36px',
+                maxWidth: '48px',
+                height: '44px',
                 objectFit: 'contain',
                 flexShrink: 0,
                 cursor: 'pointer',
-                filter: 'drop-shadow(0 2px 6px rgba(15, 23, 42, 0.18))'
+                filter: 'drop-shadow(0 2px 6px rgba(15, 23, 42, 0.14))'
               }}
             />
 

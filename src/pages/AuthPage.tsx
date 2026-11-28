@@ -103,18 +103,18 @@ export const AuthPage: React.FC = () => {
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <img
-            src="/logo.png"
-            alt="Swadesh Timber Mart"
+            src="/logo.png?v=swadesh"
+            alt="Swadesh Group Logo"
             style={{
-              maxWidth: '320px',
-              width: '100%',
-              height: 'auto',
-              borderRadius: '8px',
+              width: '140px',
+              height: '140px',
+              objectFit: 'contain',
+              borderRadius: '10px',
               boxShadow: 'var(--shadow-sm)',
               marginBottom: '1rem',
               backgroundColor: '#ffffff',
               border: '1px solid var(--border-light)',
-              padding: '8px 12px'
+              padding: '8px'
             }}
           />
           <h1 style={{ fontSize: '1.35rem', margin: 0, color: 'var(--text-main)', fontWeight: 800, textTransform: 'uppercase' }}>
